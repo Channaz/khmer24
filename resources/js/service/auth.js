@@ -1,7 +1,7 @@
-async function logUserIn(phone, password) {
+async function logUserIn(user_input, password) {
     try {
         return await axios.post("/api/public/auth/login", {
-            phone_number: phone,
+            user_input: user_input,
             password: password,
         });
     } catch (error) {

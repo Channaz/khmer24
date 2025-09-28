@@ -12,17 +12,17 @@ class User extends Authenticatable
 {
     protected $table = 'tbl_user';
     protected $primaryKey = 'user_id';
-    
+
     protected $casts = [
 		'created_by' => 'int',
 		'updated_by' => 'int'
 	];
 
     protected $fillable = [
-      'first_name',
-      'last_name',
       'email',
       'password',
+      'username',
+      'username_show',
       'phone_number',
       'auth_token',
       'rem_expiry',
@@ -33,5 +33,9 @@ class User extends Authenticatable
       'created_by'
     ];
 
-    
+    public function userInfo()
+    {
+        return $this->hasOne(UserInfo::class, 'user_id', 'user_id');
+    }
+
 }

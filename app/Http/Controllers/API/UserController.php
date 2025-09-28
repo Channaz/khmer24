@@ -71,7 +71,10 @@ class UserController extends Controller
     public function show(string $id)
     {
         //
-        $user = User::findOrFail($id);
+        $user = User::find($id);
+        if (!$user) {
+            return response()->json(['error' => 'User not found'], 404);
+        }
         return response()->json($user);
     }
 
@@ -80,7 +83,61 @@ class UserController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        //
+        try {
+            $auth_token = CustomFunction::getCookie($request, 'AUTH-TOKEN');
+            $user = User::with('userInfo')->where('auth_token', $auth_token)->first();
+
+            if (!$user) {
+                return response()->json(['error' => 'User not found'], 404);
+            }
+
+            // Validate the request data
+            $validatedData = $request->validate([
+                'first_name' => 'sometimes|string|max:255',
+                'last_name' => 'sometimes|string|max:255',
+                'gender' => 'sometimes|in:male,female',
+                'date_of_birth' => 'sometimes|date|before:today',
+                'company' => 'sometimes|string|max:255',
+                'email' => 'sometimes|email|max:255|unique:tbl_user,email,' . $user->user_id . ',user_id',
+                'phone_numbers' => 'sometimes|array',
+                'phone_numbers.*' => 'string|min:10|max:12',
+                'province_id' => 'sometimes|integer|exists:tbl_geography,id_geography',
+                'district_id' => 'sometimes|integer|exists:tbl_geography,id_geography',
+                'commune_id' => 'sometimes|integer|exists:tbl_geography,id_geography',
+                'village_id' => 'sometimes|integer|exists:tbl_geography,id_geography',
+                'address' => 'sometimes|string|max:500',
+                'update_ads' => 'sometimes|boolean',
+            ]);
+
+            // Update user info with validated data
+            if ($user->userInfo) {
+                $user->userInfo->update($validatedData);
+            } else {
+                // Create user info if it doesn't exist
+                $user->userInfo()->create($validatedData);
+            }
+
+            // Reload the user with updated info
+            $user->load('userInfo');
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Profile updated successfully',
+                'data' => $user
+            ], 200);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed',
+                'errors' => $e->errors()
+            ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while updating the profile',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**

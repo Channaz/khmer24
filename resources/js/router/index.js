@@ -7,6 +7,8 @@ import Navbar from "../components/includes/Navbar.vue";
 import Footer from "../components/includes/Footer.vue";
 import { isAuthorized, logUserOut } from "../service/auth";
 import i18n from "../i18n";
+import UserAccount from "../pages/users/UserAccount.vue";
+import NotFound from "../pages/errors/NotFound.vue";
 
 // The Vuex store instance will be injected from main.js
 let store = null;
@@ -63,6 +65,15 @@ const routes = [
         meta: { requireUser: true },
     },
     {
+        path: "/account",
+        name: "Account",
+        components: {
+            default: UserAccount,
+            ...includes,
+        },
+        meta: { requireUser: true },
+    },
+    {
         // This is the new logout route
         path: "/logout",
         name: "Logout",
@@ -82,6 +93,13 @@ const routes = [
             ...includes,
         },
         meta: { requiresGuest: true },
+    },
+
+    {
+        path: "/:path(.*)*",
+        components: {
+            default: NotFound,
+        },
     },
 ];
 

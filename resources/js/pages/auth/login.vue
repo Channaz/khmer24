@@ -21,21 +21,21 @@
                                 </label>
                                 <input
                                     type="text"
-                                    class="form-control rounded-pill px-4 py-2"
+                                    class="form-control rounded-3 px-4 py-2"
                                     :class="{
                                         'yellow-bg': !isPhoneFocused,
                                         'is-invalid': validationErrors.phone,
                                     }"
                                     id="phone"
-                                    v-model="loginData.phone"
+                                    v-model="loginData.user_input"
                                     @focus="isPhoneFocused = true"
                                     @blur="isPhoneFocused = false"
                                 />
                                 <div
                                     class="invalid-feedback"
-                                    v-if="validationErrors.phone"
+                                    v-if="validationErrors.user_input"
                                 >
-                                    {{ validationErrors.phone }}
+                                    {{ validationErrors.user_input }}
                                 </div>
                             </div>
                             <!-- Password Input -->
@@ -50,7 +50,7 @@
                                 <div class="position-relative">
                                     <input
                                         :type="passwordType"
-                                        class="form-control rounded-pill px-4 py-2"
+                                        class="form-control rounded-3 px-4 py-2"
                                         :class="{
                                             'yellow-bg': !isPasswordFocused,
                                             'is-invalid':
@@ -158,7 +158,7 @@ if (store.getters["auth/isLoggedIn"]) {
 
 // Store form data in a reactive object for better organization
 const loginData = reactive({
-    phone: "012345678",
+    user_input: "012345678",
     password: "channa",
 });
 
@@ -166,7 +166,7 @@ const showPassword = ref(false);
 
 // Reactive object for storing validation error messages
 const validationErrors = reactive({
-    phone: null,
+    user_input: null,
     password: null,
 });
 
@@ -192,14 +192,14 @@ const showAlert = (icon, title, text) => {
 // Method to handle form submission and validation
 const handleLogin = async () => {
     // Reset validation errors
-    validationErrors.phone = null;
+    validationErrors.user_input = null;
     validationErrors.password = null;
 
     let hasError = false;
 
     // Validation logic
-    if (!loginData.phone) {
-        validationErrors.phone = t("messages.required");
+    if (!loginData.user_input) {
+        validationErrors.user_input = t("messages.required");
         hasError = true;
     }
     if (!loginData.password) {
@@ -228,15 +228,21 @@ const handleLogin = async () => {
 
     try {
         const result = await store.dispatch("auth/login", {
-            phone: loginData.phone,
+            user_input: loginData.user_input,
             password: loginData.password,
         });
+
+        // console.log(loginData.user_input, loginData.password);
+        console.log(result);
+
+
+
         Swal.close();
         if (result && result.success) {
             showAlert(
                 "success",
                 "Login Successful",
-                "អ្នកបានចូលក្នុងប្រព័ន្ធដោយជោគជ័យ។"
+                result.message
             );
             router.replace({ name: "Home" });
         } else {

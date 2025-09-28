@@ -54,7 +54,7 @@ const auth = {
                         { type: "success", message: response.data.message },
                         { root: true }
                     );
-                    return { success: true };
+                    return { success: true, message: response.data.message };
                 } else {
                     throw new Error(response?.data?.error || "Login failed");
                 }
@@ -66,11 +66,11 @@ const auth = {
                 commit("SET_AUTH_VERIFIED", true);
             }
         },
-        async login({ commit, dispatch }, { phone, password }) {
+        async login({ commit, dispatch }, { user_input, password }) {
             try {
                 commit("SET_LOADING", true, { root: true });
                 commit("SET_AUTH_ERROR", null);
-                const response = await logUserIn(phone, password);
+                const response = await logUserIn(user_input, password);
                 if (response && response.data && response.data.user) {
                     commit("SET_AUTHENTICATED", true);
                     // The API doesn't return tokens, but sets cookies instead
@@ -84,7 +84,7 @@ const auth = {
                         { type: "success", message: response.data.message },
                         { root: true }
                     );
-                    return { success: true };
+                    return { success: true, message: response.data.message };
                 } else {
                     throw new Error(response?.data?.message || "Login failed");
                 }
@@ -119,12 +119,12 @@ const auth = {
                     },
                     { root: true }
                 );
-                return { success: true };
+                return { success: true, message: "Logged out successfully" };
             } catch (error) {
                 console.error("Logout error:", error);
                 commit("CLEAR_AUTH_DATA");
                 commit("user/CLEAR_USER_DATA", null, { root: true });
-                return { success: true };
+                return { success: false, message: "Logout failed" };
             } finally {
                 commit("SET_LOADING", false, { root: true });
             }
@@ -149,7 +149,7 @@ const auth = {
                     { type: "success", message: response.data.message },
                     { root: true }
                 );
-                return { success: true };
+                return { success: true, message: response.data.message };
             } else {
                 throw new Error(response?.data?.message || "Registration failed");
             }
@@ -178,7 +178,7 @@ const auth = {
         authError: (state) => state.authError,
         hasAuthError: (state) => !!state.authError,
         isLoggedIn: (state) => state.isAuthenticated && state.authVerified,
-        
+
     },
 };
 

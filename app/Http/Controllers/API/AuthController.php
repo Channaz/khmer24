@@ -29,18 +29,28 @@ class AuthController extends Controller
         }
 
         $request->validate([
-            'phone_number' => 'required',
             'password' => 'required',
         ]);
 
-        $phoneHash = $this->customHash($request->phone_number, true);
-        $passwordHash = $this->customHash($request->password, false);
+        $loginInput = $request->input('user_input');
+        $password = $request->input('password');
 
-        $user = User::where('phone_number', $phoneHash)->first();
+        if (empty($loginInput)) {
+            throw ValidationException::withMessages([
+                'message' => 'សូមបញ្ចូលឈ្មោះអ្នកប្រើប្រាស់ ឬលេខទូរស័ព្ទ។',
+            ]);
+        }
+
+        $loginInputHash = $this->customHash($loginInput, true);
+        $passwordHash = $this->customHash($password, false);
+
+        $user = User::where('log_phone_number', $loginInputHash)
+                ->orWhere('username', $loginInputHash)
+                ->first();
         // dd($user);
         if (!$user) {
             throw ValidationException::withMessages([
-                'message' => 'លេខទូរស័ព្ទគ្មានក្នុងប្រព័ន្ធ។',
+                'message' => 'ឈ្មោះអ្នកប្រើប្រាស់ ឬលេខទូរស័ព្ទមិនត្រឹមត្រូវ។',
             ]);
         }
 
@@ -57,11 +67,11 @@ class AuthController extends Controller
         }
 
         // Always create a remember token for the user (forever)
-        $token = md5(md5(md5($phoneHash . $passwordHash . time())));
+        $token = md5(md5(md5($loginInputHash . $passwordHash . time())));
         $expiry = 60 * 60 * 24 * 365 * 10; // 10 years (effectively forever)
 
         // Update user's remember token and expiry
-        $user->rem_token = $token;
+        // $user->rem_token = $token;
         $user->rem_expiry = $expiry + time();
         $user->save();
 
@@ -113,6 +123,21 @@ class AuthController extends Controller
             return $response->setContent([
                 'message' => 'អ្នកបានចូលក្នុងប្រព័ន្ធដោយជោគជ័យ។',
                 'user' => $user,
+            ])->setStatusCode(200);
+        }
+        return response(['error' => 'អ្នកគ្មានសិទ្ធក្នុងការចូលក្នុងប្រព័ន្ធទេ។'], 401);
+    }
+
+    public function getLoggedUser(Request $request)
+    {
+        // $auth_token = $request->cookie('AUTH-TOKEN');
+        $auth_token = CustomFunction::getCookie($request, 'AUTH-TOKEN');
+        $user = User::with('userInfo')->where('auth_token', $auth_token)
+            ->first();
+        if ($user) {
+            return response([
+                'message' => 'អ្នកបានចូលក្នុងប្រព័ន្ធដោយជោគជ័យ។',
+                'user' => $user
             ])->setStatusCode(200);
         }
         return response(['error' => 'អ្នកគ្មានសិទ្ធក្នុងការចូលក្នុងប្រព័ន្ធទេ។'], 401);

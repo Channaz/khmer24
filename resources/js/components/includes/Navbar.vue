@@ -4,18 +4,19 @@
         <nav class="navbar navbar-expand-lg d-container">
             <div class="container">
                 <!-- Logo -->
-                <a class="navbar-brand" href="#">
+                <router-link class="navbar-brand" :to="{ name: 'Home' }">
                     <img
                         src="/assets/images/khmer24.png"
                         alt="Khmer24 Logo"
                         height="40"
                     />
                     <img
-                        src="/assets/images/cam-logo.png" class="ms-2"
+                        src="/assets/images/cam-logo.png"
+                        class="ms-2"
                         alt="Cambodia Logo"
                         height="30"
                     />
-                </a>
+                </router-link>
 
                 <!-- Search Bar (for larger screens) -->
                 <form
@@ -199,8 +200,8 @@
                             >
                                 <span class="user-icon">
                                     <i
-                                    class="fa-solid fa-user-circle fa-lg"
-                                ></i>
+                                        class="fa-solid fa-user-circle fa-lg"
+                                    ></i>
                                 </span>
                             </button>
                             <div
@@ -209,19 +210,35 @@
                             >
                                 <!-- User Info Section -->
                                 <div class="dropdown-header user-info">
-                                    <div class="d-flex align-items-center mb-2">
-                                        <i
-                                            class="fa-solid fa-user-circle fa-2x text-muted me-3"
-                                        ></i>
-                                        <div>
-                                            <div class="fw-bold text-primary">
-                                                {{ userData.name }}
+                                    <router-link :to="{ name: 'Account' }" class="text-decoration-none">
+                                        <div
+                                            class="d-flex align-items-center mb-2"
+                                        >
+                                            <div class="user-avatar">
+                                                <img
+                                                    v-if="userData.avatar"
+                                                    :src="userData.avatar"
+                                                    alt="User Avatar"
+                                                    class="rounded-circle"
+                                                />
+                                                <i
+                                                    v-else
+                                                    class="fa-solid fa-user-circle fa-2x text-muted me-3"
+                                                ></i>
                                             </div>
-                                            <div class="text-muted small">
-                                                {{ userData.username }}
+                                            <div>
+                                                <div
+                                                    class="fw-bold text-primary"
+                                                >
+                                                    {{ userData.name }}
+                                                </div>
+                                                <div class="text-muted small">
+                                                    @{{ userData.username }}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    </router-link>
+
                                     <button
                                         class="btn btn-primary btn-sm w-100"
                                     >
@@ -314,6 +331,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useStore } from "vuex";
 import { fetchCategories } from "../../service/categories";
 import Swal from "sweetalert2";
+import { getLoggedUser } from "../../service/userService";
 
 const route = useRoute();
 const store = useStore();
@@ -325,6 +343,49 @@ const categories = reactive([]);
 const selectedCategoryData = ref({});
 const expandedCategory = ref(null);
 
+const userData = ref({
+    name: null,
+    username: null,
+    avatar: null,
+});
+
+const loadUserData = async () => {
+    try {
+        const resultUser = await getLoggedUser();
+
+        if (resultUser && resultUser.user && resultUser.user.user_info) {
+            const user = resultUser.user;
+            const userInfo = user.user_info;
+
+            // 2. Map the data from the API response to your local state.
+            userData.value = {
+                // Combine first and last names into a single 'name' property.
+                name:
+                    `${userInfo.first_name || ""} ${
+                        userInfo.last_name || ""
+                    }`.trim() || "User",
+                // Map the 'username' directly.
+                username: user.username_show || "@user",
+                // Use the profile image path for the avatar.
+                avatar: userInfo.profile_image_path || null,
+            };
+
+            // 3. Optionally, commit the data to the Vuex/Pinia store.
+            // Using a specific property name like 'user' makes the code clearer.
+            // store.commit("user/SET_USER_DATA", resultUser.user);
+        } else {
+            // 4. Handle cases where the API call was successful but no user data was returned.
+            console.warn(
+                "API call was successful, but no user data was found."
+            );
+            // You might want to log the user out or show a message to the user.
+        }
+    } catch (error) {
+        // 5. Use a more descriptive error message to pinpoint the issue.
+        console.error("Failed to load user data. Error details:", error);
+    }
+};
+
 // User dropdown state
 const isUserDropdownOpen = ref(false);
 
@@ -335,14 +396,16 @@ const isAuthPage = computed(() => {
 
 // Get authentication and user data from Vuex store
 const isLoggedIn = computed(() => store.getters["auth/isLoggedIn"]);
-const userData = computed(
-    () =>
-        store.getters["user/userData"] || {
-            name: "User",
-            username: "@user",
-            avatar: null,
-        }
-);
+
+// const userData = computed(
+//     () =>
+//         store.getters["user/userData"] || {
+//             name: "User",
+//             username: "@user",
+//             avatar: null,
+//         }
+// );
+
 const unreadNotificationCount = computed(
     () => store.getters["user/unreadNotificationCount"] || 0
 );
@@ -405,13 +468,13 @@ const handleLogout = async () => {
     try {
         // Show a confirmation dialog using SweetAlert2
         const result = await Swal.fire({
-            title: 'Are you sure?',
+            title: "Are you sure?",
             text: "You will be logged out of your account.",
-            icon: 'warning',
+            icon: "warning",
             showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33',
-            confirmButtonText: 'Yes, log out!'
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes, log out!",
         });
 
         // If the user confirms, proceed with logout
@@ -421,23 +484,22 @@ const handleLogout = async () => {
             router.replace({ name: "Login" });
 
             Swal.fire({
-                title: 'Logged Out!',
-                text: 'You have been successfully logged out.',
-                icon: 'success',
+                title: "Logged Out!",
+                text: "You have been successfully logged out.",
+                icon: "success",
                 timer: 1000,
-                showConfirmButton: false
+                showConfirmButton: false,
             });
-
         }
     } catch (error) {
         console.error("Logout error:", error);
         // Show an error message if logout fails
         Swal.fire({
-            title: 'Error!',
-            text: 'There was an issue logging you out.',
-            icon: 'error',
+            title: "Error!",
+            text: "There was an issue logging you out.",
+            icon: "error",
             timer: 3000,
-            showConfirmButton: false
+            showConfirmButton: false,
         });
     }
 };
@@ -459,6 +521,7 @@ const closeDropdown = (event) => {
 // Initialize categories on mount
 onMounted(async () => {
     await loadCategories();
+    await loadUserData();
     document.addEventListener("click", closeDropdown);
 
     // Initialize authentication from Vuex store
@@ -524,7 +587,6 @@ onUnmounted(() => {
     border-left: none;
     background-color: white;
 }
-
 
 /* Make sure the input group doesn't have extra borders */
 .input-group > .form-control:not(:first-child) {
@@ -661,7 +723,9 @@ onUnmounted(() => {
     line-height: 1;
 }
 
-.user-icon, .user-icon-container, .user-menu-trigger {
+.user-icon,
+.user-icon-container,
+.user-menu-trigger {
     border-bottom: none !important;
     border: none !important;
     box-shadow: none !important;

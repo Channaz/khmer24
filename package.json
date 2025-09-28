@@ -17,7 +17,9 @@
     "dependencies": {
         "@fortawesome/fontawesome-free": "^6.7.2",
         "@vitejs/plugin-vue": "^6.0.1",
+        "admin-lte": "^3.2.0",
         "bootstrap": "^5.3.6",
+        "husky": "^9.1.7",
         "jquery": "^3.7.1",
         "sweetalert2": "^11.22.4",
         "vue": "^3.5.18",

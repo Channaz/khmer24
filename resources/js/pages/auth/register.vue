@@ -8,7 +8,7 @@
             <!-- Card header with the main title -->
             <div class="card-header border-0 text-center mb-6">
                 <h3 class="text-2xl font-semibold text-gray-800">
-                    Register to post free ad
+                    Register to post free ads
                 </h3>
                 <p class="text-sm text-gray-600">
                     Create an account to start posting ads for free.
